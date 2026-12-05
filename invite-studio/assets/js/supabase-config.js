@@ -5,7 +5,7 @@
 ================================== */
 
 // Ganti dengan Project URL milikmu
-const SUPABASE_URL = "https://xtyknzhdhzicuaeljsdm.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://xtyknzhdhzicuaeljsdm.supabase.co";
 
 // Ganti dengan Publishable Key milikmu
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_fhuSmc6zc1zmdw0sUQ1xEQ_OJfKhnx0";
