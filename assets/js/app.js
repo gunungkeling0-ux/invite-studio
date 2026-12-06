@@ -104,6 +104,65 @@ document.querySelectorAll('[data-filter]').forEach(button => {
   });
 });
 
+
+
+// MEMUAT TEMPLATE BERDASARKAN PILIHAN PENGGUNA
+
+const templateId = new URLSearchParams(window.location.search)
+  .get('template');
+
+const templatePresets = {
+  'botanical-romance': {
+    title: 'THE WEDDING OF',
+    names: 'Amara & Raka',
+    date: '18 Juli 2027',
+    color: '#9a8064'
+  },
+
+  'pastel-party': {
+    title: "LET'S CELEBRATE",
+    names: 'Birthday Party!',
+    date: 'Hari yang istimewa',
+    color: '#d98fa5'
+  },
+
+  'modern-editorial': {
+    title: 'CORDIALLY INVITED',
+    names: 'Annual Gathering',
+    date: 'Tahun 2027',
+    color: '#4b6178'
+  },
+
+  'warm-heritage': {
+    title: 'WITH GRATITUDE',
+    names: 'Syukuran Keluarga',
+    date: 'Ahad · 10.00 WIB',
+    color: '#9b7653'
+  }
+};
+
+const selectedTemplate = templatePresets[templateId];
+
+if (selectedTemplate && document.getElementById('eventTitle')) {
+  document.getElementById('eventTitle').value = selectedTemplate.title;
+  document.getElementById('eventNames').value = selectedTemplate.names;
+  document.getElementById('eventDate').value = selectedTemplate.date;
+  document.getElementById('accentColor').value = selectedTemplate.color;
+
+  document.getElementById('previewTitle').textContent =
+    selectedTemplate.title;
+
+  document.getElementById('previewNames').textContent =
+    selectedTemplate.names;
+
+  document.getElementById('previewDate').textContent =
+    selectedTemplate.date;
+
+  document.querySelector('.invitation-preview')
+    .style.setProperty('--accent', selectedTemplate.color);
+}
+
+
 // EDITOR UNDANGAN
 const applyButton = document.getElementById('applyEditor');
 
