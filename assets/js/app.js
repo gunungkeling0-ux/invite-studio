@@ -265,3 +265,96 @@ if (logoutButton) {
     }
   });
 }
+
+
+
+// SIMPAN DRAFT UNDANGAN KE SUPABASE
+
+const saveDraftButton = document.getElementById('saveDraft');
+
+if (saveDraftButton) {
+  saveDraftButton.addEventListener('click', async () => {
+    const originalText = saveDraftButton.textContent;
+
+    saveDraftButton.disabled = true;
+    saveDraftButton.textContent = 'Menyimpan...';
+
+    try {
+      // Periksa sesi pengguna
+      const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const user = sessionData.session?.user;
+
+      if (!user) {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      // Ambil data editor
+      const eventTitle =
+        document.getElementById('eventTitle').value.trim() ||
+        'Undangan Baru';
+
+      const eventNames =
+        document.getElementById('eventNames').value.trim();
+
+      const eventDate =
+        document.getElementById('eventDate').value.trim();
+
+      const accentColor =
+        document.getElementById('accentColor').value;
+
+      const templateId = new URLSearchParams(
+        window.location.search
+      ).get('template') || 'custom';
+
+      // Buat alamat unik untuk setiap draft
+      const slugBase = (eventNames || eventTitle)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 40) || 'undangan';
+
+      const slug =
+        slugBase + '-' + Date.now().toString(36);
+
+      // Simpan data undangan
+      const { data, error } = await supabaseClient
+        .from('invitations')
+        .insert({
+          user_id: user.id,
+          title: eventNames || eventTitle,
+          slug: slug,
+          status: 'draft',
+          content: {
+            template: templateId,
+            event_title: eventTitle,
+            event_names: eventNames,
+            event_date: eventDate,
+            accent_color: accentColor
+          }
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      saveDraftButton.textContent = 'Draft Tersimpan ✓';
+
+      alert('Draft berhasil disimpan!');
+
+      console.log('Draft tersimpan:', data);
+
+    } catch (error) {
+      console.error('Gagal menyimpan draft:', error);
+      alert('Gagal menyimpan draft: ' + error.message);
+      saveDraftButton.textContent = originalText;
+
+    } finally {
+      saveDraftButton.disabled = false;
+    }
+  });
+}
