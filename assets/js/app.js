@@ -164,24 +164,45 @@ if (selectedTemplate && document.getElementById('eventTitle')) {
 
 
 // EDITOR UNDANGAN
+
+// EDITOR UNDANGAN - LIVE PREVIEW
+
 const applyButton = document.getElementById('applyEditor');
 
 if (applyButton) {
-  applyButton.addEventListener('click', () => {
-    const title = document.getElementById('eventTitle').value.trim() || 'YOU ARE INVITED TO';
-    const names = document.getElementById('eventNames').value.trim() || 'Nama Acara';
-    const date = document.getElementById('eventDate').value.trim() || 'Tanggal acara';
+  const titleInput = document.getElementById('eventTitle');
+  const namesInput = document.getElementById('eventNames');
+  const dateInput = document.getElementById('eventDate');
+  const colorInput = document.getElementById('accentColor');
 
-    document.getElementById('previewTitle').textContent = title.toUpperCase();
-    document.getElementById('previewNames').textContent = names;
-    document.getElementById('previewDate').textContent = date;
+  const previewTitle = document.getElementById('previewTitle');
+  const previewNames = document.getElementById('previewNames');
+  const previewDate = document.getElementById('previewDate');
+  const previewBox = document.querySelector('.invitation-preview');
 
-    document.querySelector('.invitation-preview')
-      .style.setProperty(
-        '--accent',
-        document.getElementById('accentColor').value
-      );
+  function updatePreview() {
+    const title = titleInput.value.trim() || 'YOU ARE INVITED TO';
+    const names = namesInput.value.trim() || 'Nama Acara';
+    const date = dateInput.value.trim() || 'Tanggal acara';
+    const color = colorInput.value;
+
+    previewTitle.textContent = title.toUpperCase();
+    previewNames.textContent = names;
+    previewDate.textContent = date;
+
+    previewBox.style.setProperty('--accent', color);
+  }
+
+  // Perbarui preview saat pengguna mengetik atau mengubah warna
+  [titleInput, namesInput, dateInput, colorInput].forEach(input => {
+    input.addEventListener('input', updatePreview);
   });
+
+  // Tombol Terapkan perubahan tetap tersedia
+  applyButton.addEventListener('click', updatePreview);
+
+  // Tampilkan isi awal saat editor dibuka
+  updatePreview();
 }
 
 
