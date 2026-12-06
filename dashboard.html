@@ -49,7 +49,7 @@
     </div>
     <div class="stat-card">
       <span>Total pengunjung</span>
-      <b>0</b>
+      <b id="totalInvitations">0</b>
     </div>
     <div class="stat-card">
       <span>Konfirmasi hadir</span>
@@ -62,12 +62,15 @@
     <a class="text-link" href="templates.html">Buat baru ↗</a>
   </div>
 
-  <div class="empty-state">
+  
+<div id="invitationList">
+  <div class="empty-state" id="invitationLoading">
     <div class="empty-icon">✉</div>
-    <h3>Belum ada undangan</h3>
-    <p>Undangan yang kamu buat akan muncul di sini.</p>
-    <a class="text-link" href="templates.html">Jelajahi template</a>
+    <h3>Memuat undangan...</h3>
+    <p>Mohon tunggu sebentar.</p>
   </div>
+</div>
+
 
 </main>
 

@@ -269,18 +269,16 @@ if (logoutButton) {
 
 
 // SIMPAN DRAFT UNDANGAN KE SUPABASE
-
+// SIMPAN ATAU PERBARUI DRAFT UNDANGAN
 const saveDraftButton = document.getElementById('saveDraft');
 
 if (saveDraftButton) {
   saveDraftButton.addEventListener('click', async () => {
     const originalText = saveDraftButton.textContent;
-
     saveDraftButton.disabled = true;
     saveDraftButton.textContent = 'Menyimpan...';
 
     try {
-      // Periksa sesi pengguna
       const { data: sessionData, error: sessionError } =
         await supabaseClient.auth.getSession();
 
@@ -293,7 +291,6 @@ if (saveDraftButton) {
         return;
       }
 
-      // Ambil data editor
       const eventTitle =
         document.getElementById('eventTitle').value.trim() ||
         'Undangan Baru';
@@ -307,46 +304,71 @@ if (saveDraftButton) {
       const accentColor =
         document.getElementById('accentColor').value;
 
-      const templateId = new URLSearchParams(
-        window.location.search
-      ).get('template') || 'custom';
+      const templateId =
+        new URLSearchParams(window.location.search)
+          .get('template') || 'custom';
 
-      // Buat alamat unik untuk setiap draft
-      const slugBase = (eventNames || eventTitle)
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '')
-        .slice(0, 40) || 'undangan';
+      const invitationId =
+        new URLSearchParams(window.location.search).get('id');
 
-      const slug =
-        slugBase + '-' + Date.now().toString(36);
+      const content = {
+        template: templateId,
+        event_title: eventTitle,
+        event_names: eventNames,
+        event_date: eventDate,
+        accent_color: accentColor
+      };
 
-      // Simpan data undangan
-      const { data, error } = await supabaseClient
-        .from('invitations')
-        .insert({
-          user_id: user.id,
-          title: eventNames || eventTitle,
-          slug: slug,
-          status: 'draft',
-          content: {
-            template: templateId,
-            event_title: eventTitle,
-            event_names: eventNames,
-            event_date: eventDate,
-            accent_color: accentColor
-          }
-        })
-        .select()
-        .single();
+      let result;
 
-      if (error) throw error;
+      if (invitationId) {
+        result = await supabaseClient
+          .from('invitations')
+          .update({
+            title: eventNames || eventTitle,
+            content: content
+          })
+          .eq('id', invitationId)
+          .eq('user_id', user.id)
+          .select()
+          .single();
+
+      } else {
+        const slugBase = (eventNames || eventTitle)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 40) || 'undangan';
+
+        const slug = slugBase + '-' + Date.now().toString(36);
+
+        result = await supabaseClient
+          .from('invitations')
+          .insert({
+            user_id: user.id,
+            title: eventNames || eventTitle,
+            slug: slug,
+            status: 'draft',
+            content: content
+          })
+          .select()
+          .single();
+      }
+
+      if (result.error) throw result.error;
 
       saveDraftButton.textContent = 'Draft Tersimpan ✓';
 
-      alert('Draft berhasil disimpan!');
+      // Simpan ID di URL agar penyimpanan berikutnya memperbarui draft ini
+      if (!invitationId && result.data?.id) {
+        window.history.replaceState(
+          {},
+          '',
+          'editor.html?id=' + encodeURIComponent(result.data.id)
+        );
+      }
 
-      console.log('Draft tersimpan:', data);
+      alert('Draft berhasil disimpan!');
 
     } catch (error) {
       console.error('Gagal menyimpan draft:', error);
@@ -357,4 +379,192 @@ if (saveDraftButton) {
       saveDraftButton.disabled = false;
     }
   });
+}
+
+// MEMUAT DAFTAR UNDANGAN DI DASHBOARD
+const invitationList = document.getElementById('invitationList');
+
+if (invitationList) {
+  async function loadInvitations() {
+    const totalEl = document.getElementById('totalInvitations');
+
+    try {
+      const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const user = sessionData.session?.user;
+
+      if (!user) {
+        window.location.replace('login.html');
+        return;
+      }
+
+      const { data: invitations, error } = await supabaseClient
+        .from('invitations')
+        .select('id, title, slug, status, created_at, updated_at, content')
+        .eq('user_id', user.id)
+        .order('updated_at', { ascending: false });
+
+      if (error) throw error;
+
+      totalEl.textContent = invitations.length;
+      invitationList.replaceChildren();
+
+      if (invitations.length === 0) {
+        invitationList.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">✉</div>
+            <h3>Belum ada undangan</h3>
+            <p>Undangan yang kamu buat akan muncul di sini.</p>
+            <a class="text-link" href="templates.html">
+              Jelajahi template
+            </a>
+          </div>
+        `;
+        return;
+      }
+
+      invitations.forEach((invitation) => {
+        const card = document.createElement('article');
+        card.className = 'stat-card invitation-item';
+
+        const info = document.createElement('div');
+        info.className = 'invitation-item-info';
+
+        const title = document.createElement('h3');
+        title.textContent = invitation.title || 'Undangan Tanpa Judul';
+
+        const status = document.createElement('p');
+        status.textContent =
+          invitation.status === 'published' ? 'Terbit' : 'Draft';
+
+        const date = document.createElement('small');
+        const dateValue = invitation.updated_at || invitation.created_at;
+        date.textContent = dateValue
+          ? new Date(dateValue).toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric'
+            })
+          : '';
+
+        info.append(title, status, date);
+
+        const actions = document.createElement('div');
+        actions.className = 'invitation-item-actions';
+
+        const editLink = document.createElement('a');
+        editLink.className = 'btn btn-quiet';
+        editLink.href = `editor.html?id=${encodeURIComponent(invitation.id)}`;
+        editLink.textContent = 'Lanjutkan Edit';
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'btn btn-quiet';
+        deleteButton.textContent = 'Hapus';
+
+        deleteButton.addEventListener('click', async () => {
+          const confirmed = window.confirm(
+            `Hapus undangan "${invitation.title}"?`
+          );
+
+          if (!confirmed) return;
+
+          deleteButton.disabled = true;
+
+          const { error: deleteError } = await supabaseClient
+            .from('invitations')
+            .delete()
+            .eq('id', invitation.id)
+            .eq('user_id', user.id);
+
+          if (deleteError) {
+            alert('Gagal menghapus: ' + deleteError.message);
+            deleteButton.disabled = false;
+            return;
+          }
+
+          loadInvitations();
+        });
+
+        actions.append(editLink, deleteButton);
+        card.append(info, actions);
+        invitationList.appendChild(card);
+      });
+
+    } catch (error) {
+      console.error('Gagal memuat undangan:', error);
+      invitationList.textContent =
+        'Gagal memuat undangan: ' + error.message;
+    }
+  }
+
+  loadInvitations();
+}
+
+
+
+
+// MEMUAT DRAFT LAMA KE EDITOR
+const editorApplyButton = document.getElementById('applyEditor');
+const invitationId = new URLSearchParams(
+  window.location.search
+).get('id');
+
+if (editorApplyButton && invitationId) {
+  async function loadInvitationForEdit() {
+    try {
+      const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const user = sessionData.session?.user;
+
+      if (!user) {
+        window.location.replace('login.html');
+        return;
+      }
+
+      const { data: invitation, error } = await supabaseClient
+        .from('invitations')
+        .select('*')
+        .eq('id', invitationId)
+        .eq('user_id', user.id)
+        .single();
+
+      if (error) throw error;
+
+      const content = invitation.content || {};
+
+      document.getElementById('eventTitle').value =
+        content.event_title || '';
+
+      document.getElementById('eventNames').value =
+        content.event_names || invitation.title || '';
+
+      document.getElementById('eventDate').value =
+        content.event_date || '';
+
+      document.getElementById('accentColor').value =
+        content.accent_color || '#9a8064';
+
+      // Perbarui tampilan preview
+      ['eventTitle', 'eventNames', 'eventDate', 'accentColor']
+        .forEach((id) => {
+          document.getElementById(id)
+            .dispatchEvent(new Event('input'));
+        });
+
+      console.log('Draft berhasil dimuat:', invitation);
+
+    } catch (error) {
+      console.error('Gagal memuat draft:', error);
+      alert('Gagal membuka draft: ' + error.message);
+    }
+  }
+
+  loadInvitationForEdit();
 }
