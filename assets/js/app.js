@@ -124,3 +124,64 @@ if (applyButton) {
       );
   });
 }
+
+
+
+
+
+
+
+// PERLINDUNGAN DASHBOARD, NAMA PENGGUNA, DAN LOGOUT
+
+const isDashboard = document.querySelector('#userName') !== null;
+
+if (isDashboard) {
+  (async () => {
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error || !data.session) {
+      window.location.replace('login.html');
+      return;
+    }
+
+    const user = data.session.user;
+
+    const displayName =
+      user.user_metadata?.full_name ||
+      user.email?.split('@')[0] ||
+      'Pengguna';
+
+    const nameEl = document.getElementById('userName');
+    const avatarEl = document.getElementById('userAvatar');
+
+    if (nameEl) {
+      nameEl.textContent = displayName;
+    }
+
+    if (avatarEl) {
+      avatarEl.textContent =
+        displayName.trim().charAt(0).toUpperCase() || 'U';
+    }
+  })();
+}
+
+// FUNGSI LOGOUT
+
+const logoutButton = document.querySelector('[data-auth-logout]');
+
+if (logoutButton) {
+  logoutButton.addEventListener('click', async () => {
+    logoutButton.disabled = true;
+
+    try {
+      const { error } = await supabaseClient.auth.signOut();
+
+      if (error) throw error;
+
+      window.location.replace('login.html');
+    } catch (error) {
+      alert('Gagal keluar: ' + error.message);
+      logoutButton.disabled = false;
+    }
+  });
+}
