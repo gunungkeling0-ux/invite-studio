@@ -22,12 +22,10 @@ if (registerForm) {
 
     try {
       const { data, error } = await supabaseClient.auth.signUp({
-        email: email,
-        password: password,
+        email,
+        password,
         options: {
-          data: {
-            full_name: fullName
-          }
+          data: { full_name: fullName }
         }
       });
 
@@ -44,6 +42,45 @@ if (registerForm) {
 
     } catch (error) {
       message.textContent = 'Pendaftaran gagal: ' + error.message;
+      button.disabled = false;
+    }
+  });
+}
+
+// LOGIN SUPABASE
+const loginForm = document.querySelector('[data-auth-login]');
+
+if (loginForm) {
+  loginForm.addEventListener('submit', async event => {
+    event.preventDefault();
+
+    const message = loginForm.querySelector('.form-message');
+    const button = loginForm.querySelector('button[type="submit"]');
+
+    const email = loginForm.querySelector('[name="email"]').value.trim();
+    const password = loginForm.querySelector('[name="password"]').value;
+
+    message.textContent = 'Sedang masuk...';
+    button.disabled = true;
+
+    try {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        message.textContent = 'Login berhasil. Mengalihkan ke dashboard...';
+        window.location.href = 'dashboard.html';
+      } else {
+        message.textContent = 'Login belum menghasilkan sesi. Silakan coba lagi.';
+        button.disabled = false;
+      }
+
+    } catch (error) {
+      message.textContent = 'Login gagal: ' + error.message;
       button.disabled = false;
     }
   });
@@ -87,4 +124,3 @@ if (applyButton) {
       );
   });
 }
-
